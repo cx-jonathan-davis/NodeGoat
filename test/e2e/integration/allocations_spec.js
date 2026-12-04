@@ -18,20 +18,20 @@ describe("/allocations behaviour", () => {
 
   it("Should be accesible for a logged user", () => {
     cy.userSignIn();
-    cy.visitPage("/allocations/1");
+    cy.visitPage("/allocations/2");
     cy.url().should("include", "allocations");
   });
 
   it("Should be an input", () => {
     cy.userSignIn();
-    cy.visitPage("/allocations/1");
+    cy.visitPage("/allocations/2");
     cy.get("input[name='threshold']");
   });
 
   it("Should redirect the user", () => {
     const threshold = 2;
     cy.userSignIn();
-    cy.visitPage("/allocations/1");
+    cy.visitPage("/allocations/2");
 
     cy.get("input[name='threshold']")
       .clear()
@@ -42,7 +42,17 @@ describe("/allocations behaviour", () => {
 
     cy.location().should((loc) => {
       expect(loc.search).to.eq(`?threshold=${threshold}`);
-      expect(loc.pathname).to.eq("/allocations/1");
+      expect(loc.pathname).to.eq("/allocations/2");
     });
+  });
+
+  it("Should ignore the userId URL param and use the session user (no IDOR)", () => {
+    cy.userSignIn();
+    // user1 (id 2) requests the allocations of admin (id 1)
+    cy.visitPage("/allocations/1");
+
+    // The page is rendered for the session user, not the requested one
+    cy.get("form[role='search']")
+      .should("have.attr", "action", "/allocations/2");
   });
 });
