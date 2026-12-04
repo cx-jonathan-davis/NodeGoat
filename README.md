@@ -19,8 +19,10 @@ Once the application is running, you can access the tutorial page at [http://loc
 ##### Default user accounts
 
 The database comes pre-populated with these user accounts created as part of the seed data -
-* Admin Account - u:`admin` p:`Admin_123`
-* User Accounts (u:`user1` p:`User1_123`), (u:`user2` p:`User2_123`)
+* Admin Account - u:`admin`
+* User Accounts - u:`user1`, u:`user2`
+
+Passwords for the seed accounts are read from the `SEED_ADMIN_PASSWORD`, `SEED_USER1_PASSWORD` and `SEED_USER2_PASSWORD` environment variables when `artifacts/db-reset.js` runs. If a variable is not set, a random password is generated for that account.
 * New users can also be added using the sign-up page.
 
 ## How to Set Up Your Copy of NodeGoat

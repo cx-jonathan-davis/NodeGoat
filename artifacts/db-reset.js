@@ -6,8 +6,22 @@
 // before running it (default: development). ie:
 // NODE_ENV=production node artifacts/db-reset.js
 
+// Seed passwords are NOT stored in source. Provide them through the environment:
+//   SEED_ADMIN_PASSWORD, SEED_USER1_PASSWORD, SEED_USER2_PASSWORD
+// If a variable is not set, a random one-off password is generated, so the
+// account exists but cannot be logged into until its password is set.
+
+const crypto = require("crypto");
 const { MongoClient } = require("mongodb");
 const { db } = require("../config/config");
+
+const seedPassword = (envName) => {
+    if (process.env[envName]) {
+        return process.env[envName];
+    }
+    console.log(`${envName} is not set; generating a random password for this account`);
+    return crypto.randomBytes(24).toString("hex");
+};
 
 const USERS_TO_INSERT = [
     {
@@ -15,8 +29,7 @@ const USERS_TO_INSERT = [
         "userName": "admin",
         "firstName": "Node Goat",
         "lastName": "Admin",
-        "password": "Admin_123",
-        //"password" : "$2a$10$8Zo/1e8KM8QzqOKqbDlYlONBOzukWXrM.IiyzqHRYDXqwB3gzDsba", // Admin_123
+        "password": seedPassword("SEED_ADMIN_PASSWORD"),
         "isAdmin": true
     }, {
         "_id": 2,
@@ -24,16 +37,14 @@ const USERS_TO_INSERT = [
         "firstName": "John",
         "lastName": "Doe",
         "benefitStartDate": "2030-01-10",
-        "password": "User1_123"
-        // "password" : "$2a$10$RNFhiNmt2TTpVO9cqZElb.LQM9e1mzDoggEHufLjAnAKImc6FNE86",// User1_123
+        "password": seedPassword("SEED_USER1_PASSWORD")
     }, {
         "_id": 3,
         "userName": "user2",
         "firstName": "Will",
         "lastName": "Smith",
         "benefitStartDate": "2025-11-30",
-        "password": "User2_123"
-        //"password" : "$2a$10$Tlx2cNv15M0Aia7wyItjsepeA8Y6PyBYaNdQqvpxkIUlcONf1ZHyq", // User2_123
+        "password": seedPassword("SEED_USER2_PASSWORD")
     }];
 
 const tryDropCollection = (db, name) => {
@@ -96,7 +107,11 @@ MongoClient.connect(db, (err, db) =>  {
 
         // insert admin and test users
         console.log("Users to insert:");
-        USERS_TO_INSERT.forEach((user) => console.log(JSON.stringify(user)));
+        USERS_TO_INSERT.forEach((user) => {
+            // never write credentials to the console
+            const { password, ...safeUser } = user;
+            console.log(JSON.stringify(safeUser));
+        });
 
         usersCol.insertMany(USERS_TO_INSERT, (err, data) => {
             const finalAllocations = [];
@@ -107,7 +122,8 @@ MongoClient.connect(db, (err, db) =>  {
                 console.log(JSON.stringify(err));
                 process.exit(1);
             }
-            parseResponse(err, data, "users.insertMany");
+            // log only the write result; data.ops would echo the passwords
+            parseResponse(err, data.result, "users.insertMany");
 
             data.ops.forEach((user) => {
                 const stocks = Math.floor((Math.random() * 40) + 1);
