@@ -52,4 +52,40 @@ describe("/contributions behaviour", () => {
 
     cy.url().should("include", "contributions");
   });
+
+  it("Should not evaluate code submitted as a contribution value", () => {
+    cy.userSignIn();
+    cy.visitPage("/contributions");
+    cy.get("table")
+      .find("input")
+      .eq(1)
+      .clear()
+      .type("process.exit(1)");
+
+    cy.get("button[type='submit']")
+      .click();
+
+    // Input is rejected as invalid instead of being executed
+    cy.get(".alert-danger")
+      .should("be.visible");
+    cy.url().should("include", "contributions");
+  });
+
+  it("Should not treat expressions as arithmetic", () => {
+    cy.userSignIn();
+    cy.visitPage("/contributions");
+    cy.get("table")
+      .find("input")
+      .eq(2)
+      .clear()
+      .type("1+1");
+
+    cy.get("button[type='submit']")
+      .click();
+
+    // "1+1" is parsed as the integer 1, never evaluated to 2
+    cy.get("tbody > tr > td")
+      .eq(7)
+      .contains("1 %");
+  });
 });
